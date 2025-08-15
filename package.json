@@ -2,14 +2,15 @@
   "name": "sync-rsync",
   "displayName": "Sync-Rsync",
   "description": "Sync with remote using rsync",
-  "version": "0.35",
+  "version": "0.37.0",
+  "icon": "icon.png",
   "publisher": "vscode-ext",
   "repository": {
     "type": "git",
     "url": "https://github.com/thisboyiscrazy/vscode-rsync"
   },
   "engines": {
-    "vscode": "^1.5.0"
+    "vscode": "^1.85.0"
   },
   "categories": [
     "Other"
@@ -346,18 +347,21 @@
   "scripts": {
     "vscode:prepublish": "tsc -p ./",
     "compile": "tsc -watch -p ./",
-    "postinstall": "node ./node_modules/vscode/bin/install",
-    "test": "node ./node_modules/vscode/bin/test"
+    "postinstall": "node ./node_modules/@vscode/test-electron/out/download.js --version 1.85.0",
+    "test": "node ./node_modules/@vscode/test-electron/out/runTest.js"
   },
   "devDependencies": {
-    "@types/node": "^10.5.4",
-    "typescript": "^2.6.2",
-    "vscode": "^1.1.10"
+    "@types/node": "^18.17.0",
+    "@types/vscode": "^1.85.0",
+    "@vscode/test-electron": "^2.4.4",
+    "typescript": "^5.4.5"
   },
   "dependencies": {
-    "chokidar": "^2.0.4",
+    "@types/lodash.debounce": "^4.0.9",
+    "chokidar": "^4.0.3",
     "lodash": "^4.17.10",
-    "rsync": "^0.6.1",
+    "lodash.debounce": "^4.0.8",
+    
     "util.promisify": "^1.0.0"
   }
 }
