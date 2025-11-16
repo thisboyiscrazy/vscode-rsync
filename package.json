@@ -1,13 +1,13 @@
 {
-  "name": "sync-rsync",
-  "displayName": "Sync-Rsync",
+  "name": "sync-rsync-plus",
+  "displayName": "Sync-Rsync Plus",
   "description": "Sync with remote using rsync",
-  "version": "0.37.0",
+  "version": "0.40.0",
   "icon": "icon.png",
-  "publisher": "vscode-ext",
+  "publisher": "interfish",
   "repository": {
     "type": "git",
-    "url": "https://github.com/thisboyiscrazy/vscode-rsync"
+    "url": "https://github.com/Interfish/vscode-rsync"
   },
   "engines": {
     "vscode": "^1.85.0"
@@ -361,7 +361,6 @@
     "chokidar": "^4.0.3",
     "lodash": "^4.17.10",
     "lodash.debounce": "^4.0.8",
-    
     "util.promisify": "^1.0.0"
   }
 }

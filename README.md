@@ -1,4 +1,6 @@
-# sync-rsync
+# Sync-Rsync Plus
+
+Forked from https://github.com/thisboyiscrazy/vscode-rsync
 
 Basic sync using Rsync
 
@@ -40,8 +42,8 @@ Overall Settings (all optional):
 * `sync-rsync.onSaveIndividual`: syncs the changed file on save (onSave takes presedence). (note: rsync error 3 is ignored because it might be excluded).
 * `sync-rsync.onLoadIndividual`: syncs the opened file on load. (note: rsync error 3 is ignored because it might be excluded).
 * `sync-rsync.executableShell`: The executable shell to run rsync in (e.g. /bin/bash).
-* `sync-rsync.executable`: The rsync executeable (e.g. rsync, C:\cygwin64\bin\rsync.exe).
-* `sync-rsync.cygpath`: If using cygwin, this is the path to cygpath (e.g. C:\cygwin64\bin\cygpath.exe) used to translate windows paths to cywgin.
+* `sync-rsync.executable`: The rsync executeable (e.g. rsync, C:\\cygwin64\\bin\\rsync.exe).
+* `sync-rsync.cygpath`: If using cygwin, this is the path to cygpath (e.g. C:\\cygwin64\\bin\\cygpath.exe) used to translate windows paths to cywgin.
 * `sync-rsync.watchGlobs`: Enables file system watcher on given glob patterns (may cause high CPU usage - use carefuly).
 * `sync-rsync.useWSL`: Use WSL for executing rsync. See [Windows Notes](#windows-notes)
 
@@ -167,7 +169,6 @@ Includes happen before Excludes, this is important because rsync handles a file 
 ```
 
 if you need more control use ```sync-rsync.args```
-
 
 ## Windows Notes
 

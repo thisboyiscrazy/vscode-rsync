@@ -5,6 +5,14 @@ Check [Keep a Changelog](http://keepachangelog.com/) for recommendations on how 
 
 ## Change Log
 
+### 0.40
+
+- Replaced deprecated `rsync` npm dependency with a tiny in-repo wrapper (`src/rsync.ts`).
+- Removed `rsync` from `package.json`; build now uses TypeScript 5 and latest VS Code typings/tests.
+- Added `icon` entry for a custom marketplace icon.
+- UX: status bar resets + info log when no site matches on single-file sync.
+- Added null-checks & case-sensitive import fixes for reliable remote/Linux activation.
+
 ### 0.35
 
 Added: preSyncUp, postSyncUp, preSyncDown, postSyncDown
