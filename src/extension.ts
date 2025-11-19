@@ -14,10 +14,10 @@ import {
     window
 } from 'vscode';
 import * as path from 'path';
-import * as debounce from 'lodash.debounce';
-import * as Rsync from 'rsync';
+import debounce from 'lodash.debounce';
+import Rsync from './rsync';
 import * as chokidar from 'chokidar';
-import { Config, Site } from './Config';
+import { Config, Site } from './config';
 import * as child from 'child_process';
 import { exists, lstat } from 'fs';
 import * as util from 'util';
@@ -101,6 +101,7 @@ const runCommand = function (site: Site, config: Config, command: string[]): Pro
 
 const syncSite = async function (site: Site, config: Config, { down, dry }: { down: boolean, dry: boolean }): Promise<boolean> {
 
+
     if(down && site.upOnly) {
         outputChannel.appendLine(`\n${site.remotePath} is upOnly`);
         return true;
@@ -125,6 +126,7 @@ const syncSite = async function (site: Site, config: Config, { down, dry }: { do
         return false;
     }
 
+
     let rsync: Rsync = new Rsync();
 
     if (down) {
@@ -133,13 +135,15 @@ const syncSite = async function (site: Site, config: Config, { down, dry }: { do
         paths = [site.localPath, site.remotePath];
     }
 
+
     if (dry) {
         rsync = rsync.dry();
     }
 
-    for (let option of site.options) {
+    for (let option of (site.options || [])) {
         rsync.set.apply(rsync, option)
     }
+
 
     rsync = rsync
         .flags(site.flags)
@@ -174,6 +178,7 @@ const syncSite = async function (site: Site, config: Config, { down, dry }: { do
         return rtn;
     }
 
+
     let rtn: number = 0;
     if(down) {
         if(site.preSyncDown) rtn = await runPrePost(site, config, site.preSyncDown,"preSyncDown");
@@ -182,7 +187,7 @@ const syncSite = async function (site: Site, config: Config, { down, dry }: { do
     }
 
     rtn = await runSync(rsync, paths, site, config);
-    
+
     if (rtn == 0) {
         if(down) {
             if(site.postSyncDown) rtn = await runPrePost(site, config, site.postSyncDown,"postSyncDown");
@@ -249,6 +254,7 @@ const syncFile = async function (config: Config, file: string, down: boolean): P
 
         let paths = [];
 
+
         if (syncKilled) continue;
 
         if (site.localPath === null) {
@@ -265,7 +271,9 @@ const syncFile = async function (config: Config, file: string, down: boolean): P
 
         file = config.translatePath(file);
 
+
         if (file.startsWith(path)) {
+
 
             sync_file = true;
 
@@ -274,11 +282,12 @@ const syncFile = async function (config: Config, file: string, down: boolean): P
             let local = path + post;
             let remote = site.remotePath + post;
 
+
             let rsync: Rsync = new Rsync();
 
             let paths = down ? [remote, local] : [local, remote];
 
-            for (let option of site.options) {
+            for (let option of (site.options || [])) {
                 rsync.set.apply(rsync, option)
             }
 
@@ -307,6 +316,7 @@ const syncFile = async function (config: Config, file: string, down: boolean): P
                 rsync = rsync.chmod(site.chmod);
             }
 
+
             let rtn = await runSync(rsync, paths, site, config)
             //We can safly ignore error 3 because it might be excluded.
             if ((rtn == 0) || (rtn == 3)) {
@@ -318,8 +328,15 @@ const syncFile = async function (config: Config, file: string, down: boolean): P
         }
     }
 
+
     syncKilled = true;
     statusBar.command = 'sync-rsync.showOutput';
+
+    if(!sync_file) {
+        outputChannel.appendLine(`[Info] No matching rsync site for ${file}`);
+        statusBar.color = undefined;
+        statusBar.text = createStatusText('$(info)');
+    }
 
     if(sync_file) {
         if (success) {
@@ -339,6 +356,7 @@ const syncFile = async function (config: Config, file: string, down: boolean): P
             statusBar.text = createStatusText('$(alert)');
         }
     }
+
 };
 
 const syncUp = (config: Config) => sync(config, { down: false, dry: false });
