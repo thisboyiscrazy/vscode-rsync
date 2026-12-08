@@ -50,6 +50,8 @@ Global site options (they will be used as the default for each site):
 * `sync-rsync.local`: the local location defaults to workspace.
 * `sync-rsync.remote`: the rsync remote location e.g. user@remote:path.
 * `sync-rsync.delete`: true or false if you want rsync to delete files.
+* `sync-rsync.confirmDelete`: asks for confirmation before running a `--delete` sync (default true). Once per target per session. Use with care: `--delete` removes files that do not exist on the source.
+* Sync-Rsync refuses to sync when a path is empty or points at a filesystem root or home directory.
 * `sync-rsync.flags`: rsync flags.
 * `sync-rsync.showProgress`: show progress during rsync, by adding ```--progress```.
 * `sync-rsync.exclude`: rsync exclude patterns e.g. [".git",".vscode"] (includes happen before excludes) See [Includes / Excludes](#includes--excludes).

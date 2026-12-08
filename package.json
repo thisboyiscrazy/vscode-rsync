@@ -148,17 +148,22 @@
         "sync-rsync.local": {
           "type": "string",
           "default": null,
-          "description": "Local location defaults to workspace (must end in path separator)"
+          "description": "Local location defaults to workspace (trailing separator optional)"
         },
         "sync-rsync.remote": {
           "type": "string",
           "default": null,
-          "description": "Remote location (user@host:path) (must end in path separator)"
+          "description": "Remote location (user@host:path) (trailing separator optional)"
         },
         "sync-rsync.delete": {
           "type": "boolean",
           "default": false,
-          "description": "Delete false during sync"
+          "description": "Delete files on the target that do not exist on the source (rsync --delete)"
+        },
+        "sync-rsync.confirmDelete": {
+          "type": "boolean",
+          "default": true,
+          "description": "Ask for confirmation before running rsync with --delete (once per target per session)"
         },
         "sync-rsync.flags": {
           "type": "string",
@@ -240,17 +245,17 @@
               "localPath": {
                 "type": "string",
                 "default": null,
-                "description": "Local location defaults to workspace (must end in path separator)"
+                "description": "Local location defaults to workspace (trailing separator optional)"
               },
               "remotePath": {
                 "type": "string",
                 "default": null,
-                "description": "Remote location (user@host:path) (must end in path separator)"
+                "description": "Remote location (user@host:path) (trailing separator optional)"
               },
               "deleteFiles": {
                 "type": "boolean",
                 "default": false,
-                "description": "Delete false during sync"
+                "description": "Delete files on the target that do not exist on the source (rsync --delete)"
               },
               "flags": {
                 "type": "string",
@@ -347,9 +352,11 @@
     "vscode:prepublish": "tsc -p ./",
     "compile": "tsc -watch -p ./",
     "postinstall": "node ./node_modules/vscode/bin/install",
-    "test": "node ./node_modules/vscode/bin/test"
+    "pretest": "node ./node_modules/typescript/bin/tsc -p ./",
+    "test": "node ./node_modules/mocha/bin/_mocha --ui tdd \"out/test/**/*.test.js\""
   },
   "devDependencies": {
+    "@types/mocha": "^5.2.7",
     "@types/node": "^10.5.4",
     "typescript": "^2.6.2",
     "vscode": "^1.1.10"

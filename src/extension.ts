@@ -17,7 +17,7 @@ import * as path from 'path';
 import * as debounce from 'lodash.debounce';
 import * as Rsync from 'rsync';
 import * as chokidar from 'chokidar';
-import { Config, Site } from './Config';
+import { Config, Site, isUnsafeRemotePath, isUnsafeLocalPath } from './Config';
 import * as child from 'child_process';
 import { exists, lstat } from 'fs';
 import * as util from 'util';
@@ -34,6 +34,69 @@ const getConfig = (): Config => new Config(workspace.getConfiguration('sync-rsyn
 
 let currentSync: child.ChildProcess = undefined;
 let syncKilled = true;
+
+const isConfigurationFile = function (fileName: string): boolean {
+    const base = path.basename(fileName).toLowerCase();
+    return base === 'settings.json' || base.endsWith('.code-workspace');
+};
+
+const getUnsafePathError = function (site: Site, down: boolean): string {
+    const name = site.name ? ` "${site.name}"` : '';
+
+    if (isUnsafeRemotePath(site.remotePath)) {
+        return `Sync-Rsync: refusing to sync site${name}: target path "${site.remotePath}" is empty or points at a filesystem root or home directory. Use a project path such as user@host:/path/to/project/.`;
+    }
+
+    // The local path is only a deletion target when syncing down.
+    if (down && isUnsafeLocalPath(site.localPath)) {
+        return `Sync-Rsync: refusing to sync site${name}: local path "${site.localPath}" points at a filesystem root or your home directory.`;
+    }
+
+    return null;
+};
+
+const confirmedDeleteTargets: { [key: string]: boolean } = {};
+
+const hasDeleteFlag = function (values: Array<string>): boolean {
+    return values.some(value => typeof value === 'string' && /^--delete(?:-|$)/.test(value));
+};
+
+const siteDeletes = function (site: Site): boolean {
+    if (site.deleteFiles) return true;
+
+    // Users can also put --delete in flags/options/args. Treat that as a
+    // destructive sync so the confirmation and path guards still apply.
+    const flags = (site.flags || '').split(/\s+/);
+    if (hasDeleteFlag(flags)) return true;
+    if (site.args && hasDeleteFlag(site.args)) return true;
+    if (site.options) {
+        for (const option of site.options) {
+            if (option && hasDeleteFlag(option)) return true;
+        }
+    }
+
+    return false;
+};
+
+const confirmDelete = async function (site: Site, config: Config, down: boolean): Promise<boolean> {
+    if (!siteDeletes(site) || !config.confirmDelete) return true;
+
+    const target = down ? site.localPath : site.remotePath;
+    const key = (down ? 'down:' : 'up:') + target;
+
+    if (confirmedDeleteTargets[key]) return true;
+
+    const destination = down ? 'local' : 'remote';
+    const answer = await vscWindow.showWarningMessage(
+        `Sync-Rsync: --delete is enabled. Files that do not exist on the source will be deleted on the ${destination} target:\n\n${target}`,
+        'Sync with delete'
+    );
+
+    if (answer !== 'Sync with delete') return false;
+
+    confirmedDeleteTargets[key] = true;
+    return true;
+};
 
 const execute = function (config: Config, cmd: string, args: string[] = [], shell: string = undefined): Promise<number> {
     return new Promise<number>(resolve => {
@@ -125,6 +188,17 @@ const syncSite = async function (site: Site, config: Config, { down, dry }: { do
         return false;
     }
 
+    const unsafePath = getUnsafePathError(site, down);
+    if (unsafePath !== null) {
+        vscWindow.showErrorMessage(unsafePath);
+        return false;
+    }
+
+    if (!dry && !(await confirmDelete(site, config, down))) {
+        outputChannel.appendLine(`\n${down ? site.localPath : site.remotePath} delete not confirmed`);
+        return false;
+    }
+
     let rsync: Rsync = new Rsync();
 
     if (down) {
@@ -210,7 +284,9 @@ const sync = async function (config: Config, { down, dry }: { down: boolean, dry
     statusBar.command = 'sync-rsync.killSync';
 
     for (let site of config.sites) {
-        success = success && await syncSite(site,config,{down, dry});
+        // Do not short-circuit: one bad site must not stop the remaining sites.
+        const siteSuccess = await syncSite(site, config, { down, dry });
+        success = success && siteSuccess;
     }
 
     syncKilled = true;
@@ -251,6 +327,16 @@ const syncFile = async function (config: Config, file: string, down: boolean): P
 
         if (syncKilled) continue;
 
+        if (down && site.upOnly) {
+            outputChannel.appendLine(`\n${site.remotePath} is upOnly`);
+            continue;
+        }
+
+        if (!down && site.downOnly) {
+            outputChannel.appendLine(`\n${site.remotePath} is downOnly`);
+            continue;
+        }
+
         if (site.localPath === null) {
             vscWindow.showErrorMessage('Sync-Rsync: you must have a folder open or configured local');
             continue;
@@ -261,11 +347,22 @@ const syncFile = async function (config: Config, file: string, down: boolean): P
             continue;
         }
 
+        const unsafePath = getUnsafePathError(site, down);
+        if (unsafePath !== null) {
+            vscWindow.showErrorMessage(unsafePath);
+            continue;
+        }
+
         let path = site.localPath;
 
         file = config.translatePath(file);
 
         if (file.startsWith(path)) {
+
+            if (!(await confirmDelete(site, config, down))) {
+                success = false;
+                continue;
+            }
 
             sync_file = true;
 
@@ -440,6 +537,12 @@ export function activate(context: ExtensionContext): void {
     });
 
     workspace.onDidSaveTextDocument((doc: TextDocument): void => {
+        // Never sync just because settings were saved. Otherwise a partially
+        // typed site path can trigger a sync (and a --delete) mid-edit (#137).
+        if (isConfigurationFile(doc.fileName)) {
+            return;
+        }
+
         if (config.onFileSave) {
             debouncedSyncUp(config);
         } else if (config.onFileSaveIndividual) {
@@ -448,6 +551,10 @@ export function activate(context: ExtensionContext): void {
     });
 
     workspace.onDidOpenTextDocument((doc: TextDocument): void => {
+        if (isConfigurationFile(doc.fileName)) {
+            return;
+        }
+
         if (config.onFileLoadIndividual && doc.uri.scheme == 'file') {
             syncFile(config, config.translatePath(doc.fileName), true);
         }

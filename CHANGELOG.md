@@ -5,6 +5,17 @@ Check [Keep a Changelog](http://keepachangelog.com/) for recommendations on how 
 
 ## Change Log
 
+### Unreleased
+
+Safety fixes:
+- Refuse to sync when the remote path is empty or points at the remote root/home (`host:`, `host:/`), or when a down sync would target a local root or home directory.
+- Remote paths are no longer passed through `cygpath`/`wslpath`.
+- A trailing `:` in a remote path is preserved instead of being rewritten to `:/` (#134).
+- Saving `settings.json`/`.code-workspace` no longer triggers a sync, so a partially typed path cannot run with `--delete` (#137).
+- `--delete` now asks for confirmation once per target per session (`sync-rsync.confirmDelete`).
+- Single-file sync now respects `upOnly`/`downOnly`, so an `onLoadIndividual` down sync can no longer overwrite local files on an up-only site (#116).
+- A failing site no longer prevents the remaining sites from syncing (#107).
+
 ### 0.35
 
 Added: preSyncUp, postSyncUp, preSyncDown, postSyncDown
