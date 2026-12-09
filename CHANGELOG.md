@@ -5,7 +5,7 @@ Check [Keep a Changelog](http://keepachangelog.com/) for recommendations on how 
 
 ## Change Log
 
-### Unreleased
+### 0.36.0
 
 Safety fixes:
 - Refuse to sync when the remote path is empty or points at the remote root/home (`host:`, `host:/`), or when a down sync would target a local root or home directory.
