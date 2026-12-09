@@ -9,7 +9,7 @@
     "url": "https://github.com/thisboyiscrazy/vscode-rsync"
   },
   "engines": {
-    "vscode": "^1.5.0"
+    "vscode": "^1.85.0"
   },
   "categories": [
     "Other"
