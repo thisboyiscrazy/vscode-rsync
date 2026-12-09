@@ -14,18 +14,28 @@ import {
     window
 } from 'vscode';
 import * as path from 'path';
-import * as debounce from 'lodash.debounce';
-import * as Rsync from 'rsync';
 import * as chokidar from 'chokidar';
+import Rsync from './rsync';
 import { Config, Site, isUnsafeRemotePath, isUnsafeLocalPath } from './Config';
+
+function debounce(fn: (...args: any[]) => void, wait: number): (...args: any[]) => void {
+    let timer: any;
+    return (...args: any[]) => {
+        if (timer) {
+            clearTimeout(timer);
+        }
+        timer = setTimeout(() => {
+            timer = undefined;
+            fn(...args);
+        }, wait);
+    };
+}
 import * as child from 'child_process';
 import { exists, lstat } from 'fs';
 import * as util from 'util';
 
-//Shim for older VSCode
-require("util.promisify").shim();
-
-const path_exists = util.promisify(exists);
+const path_exists = (p: string): Promise<boolean> =>
+    new Promise((resolve) => exists(p, (e) => resolve(e)));
 
 const outputChannel: OutputChannel = vscWindow.createOutputChannel('Sync-Rsync');
 const statusBar: StatusBarItem = vscWindow.createStatusBarItem(StatusBarAlignment.Right, 1);
